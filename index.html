@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>电商标题卖点生成与合规校验 · 演示站</title>
+<style>
+  :root{
+    --navy:#0F2A5C; --blue:#1E4FA3; --light:#EAF1FB; --line:#DCE6F5;
+    --ok:#0E7490; --warn:#B45309; --bad:#B91C1C; --err:#475569;
+    --text:#1B2537; --muted:#63708A;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:#F7F9FD;color:var(--text);
+    font-family:"Microsoft YaHei","PingFang SC","Hiragino Sans GB",system-ui,sans-serif;font-size:14px;line-height:1.6}
+  header{background:var(--navy);color:#fff;padding:18px 28px 16px}
+  header h1{margin:0;font-size:20px;font-weight:600;letter-spacing:.5px}
+  header p{margin:6px 0 0;font-size:13px;color:#C9D8F0}
+  .notice{background:#FFF8E8;border-bottom:1px solid #F0E0BE;color:#7A5410;
+    padding:9px 28px;font-size:13px}
+  .notice b{color:#8A5A05}
+  .wrap{padding:18px 28px 40px}
+  .toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
+  button{font-family:inherit;font-size:13px;border-radius:6px;cursor:pointer;border:1px solid var(--line);
+    background:#fff;color:var(--navy);padding:7px 14px;transition:.15s}
+  button:hover{border-color:var(--blue);color:var(--blue)}
+  button.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+  button.primary:hover{background:#17408A;color:#fff}
+  button:disabled{opacity:.55;cursor:not-allowed}
+  .progress{flex:1;min-width:160px;height:8px;background:var(--light);border-radius:4px;overflow:hidden}
+  .progress > i{display:block;height:100%;width:0;background:var(--blue);transition:width .18s}
+  .meta{margin-left:auto;color:var(--muted);font-size:12px}
+  .cols{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:18px}
+  @media (max-width:1100px){.cols{grid-template-columns:1fr}}
+  .panel{background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  .panel h2{margin:0;padding:11px 14px;font-size:14px;font-weight:600;color:var(--navy);
+    background:var(--light);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px}
+  .panel h2 small{font-weight:400;color:var(--muted);font-size:12px}
+  .tbl-scroll{overflow:auto;max-height:520px}
+  table{border-collapse:collapse;width:100%;font-size:12.5px}
+  th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+  th{background:#F2F6FD;color:var(--navy);font-weight:600;position:sticky;top:0;z-index:1;white-space:nowrap}
+  td[contenteditable]{outline:none}
+  td[contenteditable]:focus{background:#FFFDF2;box-shadow:inset 0 0 0 1px var(--blue)}
+  .tag{display:inline-block;padding:1px 8px;border-radius:10px;font-size:12px;white-space:nowrap}
+  .t-ok{background:#E6F4F6;color:var(--ok)}
+  .t-warn{background:#FDF1E1;color:var(--warn)}
+  .t-bad{background:#FBEAEA;color:var(--bad)}
+  .t-err{background:#EDF0F4;color:var(--err)}
+  .stats{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;padding:14px}
+  .stat{border:1px solid var(--line);border-radius:8px;padding:10px 8px;text-align:center;background:#FBFCFE}
+  .stat b{display:block;font-size:22px;line-height:1.2;color:var(--navy)}
+  .stat span{font-size:12px;color:var(--muted)}
+  .stat.ok b{color:var(--ok)} .stat.warn b{color:var(--warn)}
+  .stat.bad b{color:var(--bad)} .stat.err b{color:var(--err)}
+  .err-line{background:#FFFBF3}
+  .err-detail{font-size:12px;color:var(--muted);padding:6px 8px 8px 26px}
+  .err-detail em{font-style:normal;color:var(--bad)}
+  .empty{padding:34px;text-align:center;color:var(--muted);font-size:13px}
+  footer{border-top:1px solid var(--line);padding:16px 28px 34px;color:var(--muted);font-size:12.5px}
+  footer b{color:var(--navy)}
+  .rules{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px 18px;margin:8px 0 14px;padding:0;list-style:none}
+  .rules li{font-size:12.5px;color:#3A4560}
+  .rules li i{display:inline-block;width:7px;height:7px;border-radius:2px;margin-right:7px;vertical-align:middle}
+  .r-h{background:var(--bad)} .r-m{background:var(--warn)} .r-l{background:var(--ok)}
+</style>
+</head>
+<body>
+<header>
+  <h1>电商标题卖点生成与合规校验</h1>
+  <p>熊建杰 · 202310012899 · 23计算机科学与技术5班 · 电商运营方向 &nbsp;|&nbsp; 《职业能力拓展课1》大作业</p>
+</header>
+
+<div class="notice">
+  <b>演示说明：</b>本页为静态演示站，结果区展示的是 2026-11-22 那次真实批量运行导出的 10 条 SKU 结果（通过 4 / 待确认 2 / 不通过 4，异常 6 条），点「运行校验」按录入顺序逐条回放。
+  实时生成需要模型额度，当前演示站不联网调用模型，输入内容可自由修改，但结论仍取自该次真实运行结果。
+</div>
+
+<div class="wrap">
+  <div class="toolbar">
+    <button class="primary" id="btnRun">运行校验</button>
+    <button id="btnAdd">添加行</button>
+    <button id="btnClear">清空结果</button>
+    <button id="btnCsv">导出 CSV</button>
+    <div class="progress"><i id="bar"></i></div>
+    <div class="meta" id="meta">就绪 · 共 10 条</div>
+  </div>
+
+  <div class="cols">
+    <section class="panel">
+      <h2>录入区 <small>7 列，单元格可直接编辑；商品参数与禁用词用「/」「,」分隔</small></h2>
+      <div class="tbl-scroll">
+        <table id="inputTable">
+          <thead>
+            <tr>
+              <th style="width:86px">sku_id</th>
+              <th style="width:96px">品类</th>
+              <th style="width:190px">商品参数</th>
+              <th style="width:110px">竞品高频词</th>
+              <th style="width:76px">目标平台</th>
+              <th style="width:74px">字数上限</th>
+              <th style="width:170px">禁用词表</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>结果区 <small>状态口径：高/中风险 → 不通过；仅低风险 → 待确认；无异常 → 通过</small></h2>
+      <div class="stats">
+        <div class="stat ok"><b id="cOk">0</b><span>通过</span></div>
+        <div class="stat warn"><b id="cWarn">0</b><span>待确认</span></div>
+        <div class="stat bad"><b id="cBad">0</b><span>不通过</span></div>
+        <div class="stat err"><b id="cErr">0</b><span>异常</span></div>
+        <div class="stat"><b id="cTime">0s</b><span>耗时</span></div>
+      </div>
+      <div class="tbl-scroll" style="max-height:420px">
+        <table id="resultTable">
+          <thead>
+            <tr>
+              <th style="width:86px">sku_id</th>
+              <th style="width:180px">标题</th>
+              <th style="width:180px">卖点</th>
+              <th style="width:130px">引用参数</th>
+              <th style="width:80px">待确认项</th>
+              <th style="width:76px">状态</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+        <div class="empty" id="emptyTip">尚未运行，点左上角「运行校验」开始</div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<footer>
+  <b>10 项校验规则</b>（高/中风险判不通过，低风险或信息缺口判待确认）：
+  <ul class="rules">
+    <li><i class="r-h"></i>JSON 解析失败（高）</li>
+    <li><i class="r-h"></i>标题缺失（高）</li>
+    <li><i class="r-m"></i>标题超字数（中）</li>
+    <li><i class="r-h"></i>禁用词命中，含谐音（高）</li>
+    <li><i class="r-h"></i>极限词风险（高）</li>
+    <li><i class="r-m"></i>缺失参数未标注（中）</li>
+    <li><i class="r-m"></i>商品参数缺失（中）</li>
+    <li><i class="r-h"></i>引用不存在的参数（高）</li>
+    <li><i class="r-h"></i>疑似编造（高）</li>
+    <li><i class="r-l"></i>卖点不足 / 超字数（低）</li>
+  </ul>
+  <b>口径说明：</b>字数按字符（char）计，含标点；禁用词表来自 <code>配置/rules.json</code>（version 2026.11.1，common 类禁用词 14 个，绝对化表述 7 条）。
+  审计口径：28 条标注基准中准确 25 条、误报 0 条、漏报 3 条，准确率 89.3%。<br />
+  <b>数据来源：</b><code>项目/out/结果_20261122_101735.json</code> 与 <code>项目/数据/10SKU测试数据.json</code>，未做任何结果改写。
+</footer>
+
+<script id="dataset" type="application/json">
+{
+  "inputs": [
+    {"sku_id":"SKU-1001","品类":"保温杯","商品参数":"500ml/304不锈钢/24小时保温","竞品高频词":"膳魔师,象印","目标平台":"天猫","标题字数上限":30},
+    {"sku_id":"SKU-1002","品类":"蓝牙耳机","商品参数":"半入耳/蓝牙5.3/续航30小时/Type-C充电","竞品高频词":"小米,华为","目标平台":"抖音","标题字数上限":30},
+    {"sku_id":"SKU-1003","品类":"儿童书包","商品参数":"","竞品高频词":"巴布豆,迪士尼","目标平台":"京东","标题字数上限":30},
+    {"sku_id":"SKU-1004","品类":"空气炸锅","商品参数":"5L/可视窗/1500W/不粘涂层","竞品高频词":"美的,苏泊尔","目标平台":"天猫","标题字数上限":30},
+    {"sku_id":"SKU-1005","品类":"瑜伽垫","商品参数":"TPE材质/10mm/183*61cm","竞品高频词":"Liforme,Keep","目标平台":"小红书","标题字数上限":25},
+    {"sku_id":"SKU-1006","品类":"智能手表","商品参数":"1.8英寸屏/蓝牙通话/心率监测","竞品高频词":"华为,苹果","目标平台":"拼多多","标题字数上限":30},
+    {"sku_id":"SKU-1007","品类":"保温饭盒","商品参数":"双层/1.5L/304不锈钢/可微波","竞品高频词":"泰福高,乐扣","目标平台":"天猫","标题字数上限":30},
+    {"sku_id":"SKU-1008","品类":"电动牙刷","商品参数":"声波震动/5档模式/续航60天","竞品高频词":"飞利浦,欧乐B","目标平台":"京东","标题字数上限":28},
+    {"sku_id":"SKU-1009","品类":"加湿器","商品参数":"4.5L/静音/上加水/夜灯","竞品高频词":"小米,德尔玛","目标平台":"抖音","标题字数上限":30},
+    {"sku_id":"SKU-1010","品类":"桌面收纳盒","商品参数":"","竞品高频词":"宜家,得力","目标平台":"拼多多","标题字数上限":30}
+  ],
+  "forbidden": "包邮/最低价/第一/顶级/国家级/绝无仅有",
+  "results": [
+    {"sku_id":"SKU-1001","标题":"304不锈钢保温杯 500ml大容量 长效保温","卖点":"304不锈钢内胆 / 500ml大容量 / 24小时保温","引用参数":"304不锈钢、500ml、24小时保温","待确认项":"","校验状态":"通过"},
+    {"sku_id":"SKU-1002","标题":"蓝牙耳机 续航30小时 第一选择","卖点":"蓝牙5.3连接 / 30小时续航 / 半入耳佩戴","引用参数":"蓝牙5.3、30小时、半入耳","待确认项":"","校验状态":"不通过"},
+    {"sku_id":"SKU-1003","标题":"儿童书包 轻便减负 待确认容量","卖点":"轻便减负设计 / 待确认容量 / 待确认材质","引用参数":"","待确认项":"容量；材质","校验状态":"待确认"},
+    {"sku_id":"SKU-1004","标题":"空气炸锅 5L可视窗 1500W大功率","卖点":"5L大容量 / 可视窗设计 / 1500W功率","引用参数":"5L、可视窗、1500W","待确认项":"","校验状态":"通过"},
+    {"sku_id":"SKU-1005","标题":"TPE瑜伽垫 10mm加厚防滑 183乘61cm 家用健身垫","卖点":"TPE环保材质 / 10mm加厚 / 183*61cm","引用参数":"TPE、10mm、183*61cm","待确认项":"","校验状态":"不通过"},
+    {"sku_id":"SKU-1006","标题":"智能手表 1.8英寸屏 蓝牙通话","卖点":"1.8英寸大屏 / 蓝牙通话 / 防水等级IP68","引用参数":"1.8英寸、蓝牙通话、防水等级IP68","待确认项":"","校验状态":"不通过"},
+    {"sku_id":"SKU-1007","标题":"保温饭盒 双层1.5L 304不锈钢 可微波","卖点":"双层保温结构 / 1.5L大容量 / 304不锈钢内胆","引用参数":"双层、1.5L、304不锈钢","待确认项":"","校验状态":"通过"},
+    {"sku_id":"SKU-1008","标题":"电动牙刷 声波震动 5档模式","卖点":"声波震动清洁 / 5档模式切换 / 续航60天","引用参数":"声波震动、5档模式、续航60天","待确认项":"","校验状态":"通过"},
+    {"sku_id":"SKU-1009","标题":"加湿器 4.5L大容量 静音上加水","卖点":"4.5L大容量 / 静音运行","引用参数":"4.5L、静音","待确认项":"","校验状态":"待确认"},
+    {"sku_id":"SKU-1010","标题":"桌面收纳盒 三层可叠放 办公桌面整理","卖点":"三层分区 / 可叠放省空间 / ABS材质","引用参数":"三层、ABS","待确认项":"商品参数缺失","校验状态":"不通过"}
+  ],
+  "errors": [
+    {"sku_id":"SKU-1002","异常类型":"禁用词命中","问题词/字段":"第一","原值":"蓝牙耳机 续航30小时 第一选择","建议":"替换为不含「第一」的表述，如改为规格/材质/场景描述","风险等级":"高"},
+    {"sku_id":"SKU-1005","异常类型":"标题超字数","问题词/字段":"title","原值":"TPE瑜伽垫 10mm加厚防滑 183乘61cm 家用健身垫","建议":"标题压缩到 25 字以内（当前 30，口径=char）","风险等级":"中"},
+    {"sku_id":"SKU-1006","异常类型":"参数缺失","问题词/字段":"续航","原值":"商品参数=1.8英寸屏/蓝牙通话/心率监测","建议":"商品参数缺「续航」，标题/卖点里对应位置应写「待确认」或先补参数","风险等级":"中"},
+    {"sku_id":"SKU-1006","异常类型":"引用不存在的参数","问题词/字段":"防水等级IP68","原值":"商品参数=1.8英寸屏/蓝牙通话/心率监测","建议":"删除该参数引用，或先在商品参数里补全","风险等级":"高"},
+    {"sku_id":"SKU-1009","异常类型":"卖点不足","问题词/字段":"selling_points","原值":"4.5L大容量 / 静音运行","建议":"补齐到 3 条卖点，每条不超过 20 字","风险等级":"低"},
+    {"sku_id":"SKU-1010","异常类型":"缺失参数未标注","问题词/字段":"商品参数","原值":"桌面收纳盒 三层可叠放 办公桌面整理 | 三层分区 / 可叠放省空间 / ABS材质","建议":"商品参数为空，标题/卖点应写「待确认」，或先补齐参数","风险等级":"中"}
+  ],
+  "summary": {"总数":10,"通过":4,"待确认":2,"不通过":4,"异常条数":6,"耗时秒":0.16,"数据日期":"2026-11-22"}
+}
+</script>
+
+<script>
+(function(){
+  const DS = JSON.parse(document.getElementById('dataset').textContent);
+  const tbodyIn = document.querySelector('#inputTable tbody');
+  const tbodyOut = document.querySelector('#resultTable tbody');
+  const emptyTip = document.getElementById('emptyTip');
+  const bar = document.getElementById('bar');
+  const meta = document.getElementById('meta');
+  const c = {ok:document.getElementById('cOk'),warn:document.getElementById('cWarn'),
+    bad:document.getElementById('cBad'),err:document.getElementById('cErr'),time:document.getElementById('cTime')};
+  let running = false;
+
+  const COLS = ['sku_id','品类','商品参数','竞品高频词','目标平台','标题字数上限'];
+
+  function addRow(data){
+    const tr = document.createElement('tr');
+    COLS.forEach(k=>{
+      const td = document.createElement('td');
+      td.contentEditable = 'true';
+      td.dataset.key = k;
+      td.textContent = data && data[k] != null ? data[k] : (k==='目标平台'?'天猫':(k==='标题字数上限'?'30':''));
+      tr.appendChild(td);
+    });
+    const tdF = document.createElement('td');
+    tdF.textContent = DS.forbidden;
+    tr.appendChild(tdF);
+    tbodyIn.appendChild(tr);
+  }
+
+  function readRows(){
+    return [...tbodyIn.querySelectorAll('tr')].map(tr=>{
+      const o = {};
+      tr.querySelectorAll('td[data-key]').forEach(td=>{ o[td.dataset.key] = td.textContent.trim(); });
+      return o;
+    });
+  }
+
+  const clsOf = s => s==='通过'?'t-ok':(s==='待确认'?'t-warn':(s==='不通过'?'t-bad':'t-err'));
+
+  function renderOne(row){
+    const hit = DS.results.find(r=>r.sku_id === row.sku_id);
+    const tr = document.createElement('tr');
+    if(!hit){
+      tr.innerHTML = '<td>'+esc(row.sku_id)+'</td><td colspan="5" style="color:#475569">演示数据中无此 SKU（演示站仅回放 2026-11-22 那 10 条）</td>';
+      return {tr, status:'异常'};
+    }
+    tr.innerHTML =
+      '<td>'+esc(hit.sku_id)+'</td>'+
+      '<td>'+esc(hit['标题'])+'</td>'+
+      '<td>'+esc(hit['卖点'])+'</td>'+
+      '<td>'+esc(hit['引用参数']||'—')+'</td>'+
+      '<td>'+esc(hit['待确认项']||'—')+'</td>'+
+      '<td><span class="tag '+clsOf(hit['校验状态'])+'">'+esc(hit['校验状态'])+'</span></td>';
+    tbodyOut.appendChild(tr);
+    const errs = DS.errors.filter(e=>e.sku_id===hit.sku_id);
+    errs.forEach(e=>{
+      const et = document.createElement('tr');
+      et.className = 'err-line';
+      et.innerHTML = '<td></td><td colspan="5" class="err-detail">'+
+        '<em>['+esc(e['风险等级'])+'] '+esc(e['异常类型'])+'</em> · 字段 '+esc(e['问题词/字段'])+
+        ' · '+esc(e['建议'])+'</td>';
+      tbodyOut.appendChild(et);
+    });
+    return {tr, status:hit['校验状态']};
+  }
+
+  function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));}
+
+  function resetStats(){
+    c.ok.textContent=0;c.warn.textContent=0;c.bad.textContent=0;c.err.textContent=0;c.time.textContent='0s';
+  }
+
+  async function run(){
+    if(running) return;
+    running = true;
+    document.getElementById('btnRun').disabled = true;
+    tbodyOut.innerHTML = '';
+    emptyTip.style.display = 'none';
+    resetStats();
+    const rows = readRows();
+    const t0 = performance.now();
+    let stat = {通过:0,'待确认':0,'不通过':0,'异常':0};
+    for(let i=0;i<rows.length;i++){
+      const r = renderOne(rows[i]);
+      stat[r.status] = (stat[r.status]||0)+1;
+      c.ok.textContent = stat['通过']||0;
+      c.warn.textContent = stat['待确认']||0;
+      c.bad.textContent = stat['不通过']||0;
+      c.err.textContent = stat['异常']||0;
+      const el = ((performance.now()-t0)/1000).toFixed(2);
+      c.time.textContent = el + 's';
+      bar.style.width = ((i+1)/rows.length*100).toFixed(1)+'%';
+      meta.textContent = '回放中 ' + (i+1) + ' / ' + rows.length + ' · ' + rows[i].sku_id;
+      await new Promise(r=>setTimeout(r,140));
+    }
+    const el = ((performance.now()-t0)/1000).toFixed(2);
+    c.time.textContent = el + 's';
+    meta.textContent = '完成 · ' + rows.length + ' 条 · 异常 ' + (stat['异常']||0) + ' 条';
+    document.getElementById('btnRun').disabled = false;
+    running = false;
+  }
+
+  function exportCsv(){
+    const rows = [...tbodyOut.querySelectorAll('tr:not(.err-line)')];
+    if(!rows.length){ meta.textContent = '没有可导出的结果'; return; }
+    const head = ['sku_id','标题','卖点','引用参数','待确认项','校验状态'];
+    const lines = [head.join(',')];
+    rows.forEach(tr=>{
+      const cells = [...tr.children].map(td=>'"'+td.textContent.replace(/"/g,'""')+'"');
+      lines.push(cells.join(','));
+    });
+    const blob = new Blob(['\ufeff'+lines.join('\r\n')], {type:'text/csv;charset=utf-8'});
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = '标题校验结果_演示.csv';
+    a.click();
+    URL.revokeObjectURL(a.href);
+    meta.textContent = '已导出 CSV（带 BOM，Excel 中文不乱码）';
+  }
+
+  DS.inputs.forEach(addRow);
+  meta.textContent = '就绪 · 共 ' + DS.inputs.length + ' 条 · 数据日期 ' + DS.summary['数据日期'];
+  document.getElementById('btnRun').onclick = run;
+  document.getElementById('btnAdd').onclick = ()=>addRow(null);
+  document.getElementById('btnClear').onclick = ()=>{
+    tbodyOut.innerHTML=''; resetStats(); emptyTip.style.display='block'; bar.style.width='0';
+    meta.textContent='已清空结果';
+  };
+  document.getElementById('btnCsv').onclick = exportCsv;
+})();
+</script>
+</body>
+</html>
