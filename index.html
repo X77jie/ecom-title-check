@@ -72,7 +72,7 @@
 </header>
 
 <div class="notice">
-  <b>演示说明：</b>本页为静态演示站，结果区展示的是 2026-11-22 那次真实批量运行导出的 10 条 SKU 结果（通过 4 / 待确认 2 / 不通过 4，异常 6 条），点「运行校验」按录入顺序逐条回放。
+  <b>演示说明：</b>本页为静态演示站，结果区展示的是 2026-11-22 那次真实批量运行导出的 10 条 SKU 结果（通过 4 / 待确认 2 / 不通过 4，校验异常项 6 条，运行异常 0 条），点「运行校验」按录入顺序逐条回放。
   实时生成需要模型额度，当前演示站不联网调用模型，输入内容可自由修改，但结论仍取自该次真实运行结果。
 </div>
 
@@ -113,7 +113,7 @@
         <div class="stat ok"><b id="cOk">0</b><span>通过</span></div>
         <div class="stat warn"><b id="cWarn">0</b><span>待确认</span></div>
         <div class="stat bad"><b id="cBad">0</b><span>不通过</span></div>
-        <div class="stat err"><b id="cErr">0</b><span>异常</span></div>
+        <div class="stat err"><b id="cErr">0</b><span>运行异常</span></div>
         <div class="stat"><b id="cTime">0s</b><span>耗时</span></div>
       </div>
       <div class="tbl-scroll" style="max-height:420px">
@@ -291,7 +291,7 @@
     }
     const el = ((performance.now()-t0)/1000).toFixed(2);
     c.time.textContent = el + 's';
-    meta.textContent = '完成 · ' + rows.length + ' 条 · 异常 ' + (stat['异常']||0) + ' 条';
+    meta.textContent = '完成 · ' + rows.length + ' 条 · 运行异常 ' + (stat['异常']||0) + ' 条';
     document.getElementById('btnRun').disabled = false;
     running = false;
   }
